@@ -259,4 +259,7 @@ public class MainFrame extends JFrame {
     public TransaksiStatusPanel getTransaksiStatusPanel() { return transaksiStatusPanel; }
     public LaporanPanel getLaporanPanel() { return laporanPanel; }
     public PortalPemasokPanel getPortalPemasokPanel() { return portalPemasokPanel; }
+    public PengadaanPanel getPengadaanPanel() { return pengadaanPanel; }
+    public BarangPanel getBarangPanel() { return barangPanel; }
+    public ReturPanel getReturPanel() { return returPanel; }
 }

@@ -66,6 +66,12 @@ public class TransaksiStatusPanel extends JPanel {
         };
         table = new JTable(model);
         Theme.styleTable(table);
+        table.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        int[] colWidths = {155, 140, 80, 75, 85, 75, 88, 125, 115, 125, 180};
+        for (int i = 0; i < colWidths.length; i++) {
+            table.getColumnModel().getColumn(i).setPreferredWidth(colWidths[i]);
+        }
         table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int r, int c) {
@@ -142,21 +148,27 @@ public class TransaksiStatusPanel extends JPanel {
     }
 
     private void tandai(String status) {
-        int row = table.getSelectedRow();
-        if (row < 0) {
-            Theme.showWarning(this, "Pilih transaksi terlebih dahulu.");
+        int[] rows = table.getSelectedRows();
+        if (rows == null || rows.length == 0) {
+            Theme.showWarning(this, "Pilih satu atau beberapa transaksi terlebih dahulu (gunakan Ctrl+Klik untuk memilih dua transaksi sekaligus).");
             return;
         }
-        Transaksi trx = cachedList.get(row);
+        StringBuilder daftarNo = new StringBuilder();
+        for (int i = 0; i < rows.length; i++) {
+            if (i > 0) daftarNo.append(", ");
+            daftarNo.append(cachedList.get(rows[i]).getNomorTransaksi());
+        }
         String alasan = JOptionPane.showInputDialog(this,
-                "Masukkan alasan penandaan '" + status + "' untuk " + trx.getNomorTransaksi() + " (Wajib diisi):",
+                "Masukkan alasan penandaan '" + status + "' untuk " + daftarNo + " (Wajib diisi):",
                 "DIDUGA_DUPLIKAT".equals(status)
                         ? "Kiriman ulang otomatis saat jaringan pulih (selisih ±1 menit, rincian identik, struk fisik hanya 1)"
                         : "Sudah diverifikasi sebagai transaksi terpisah yang sah");
         if (alasan == null) return;
         try {
-            kasirService.tandaiStatusDuplikat(trx.getId(), status, alasan);
-            Theme.showInfo(this, "Transaksi " + trx.getNomorTransaksi() + " berhasil ditandai '" + status
+            for (int r : rows) {
+                kasirService.tandaiStatusDuplikat(cachedList.get(r).getId(), status, alasan);
+            }
+            Theme.showInfo(this, rows.length + " transaksi (" + daftarNo + ") berhasil ditandai '" + status
                     + "' dan tercatat di Jejak Perubahan tanpa mengubah/menghapus transaksi lunas.");
             refreshData();
         } catch (Exception ex) {

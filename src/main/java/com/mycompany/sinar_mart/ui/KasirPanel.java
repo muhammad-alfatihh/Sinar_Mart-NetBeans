@@ -50,6 +50,7 @@ public class KasirPanel extends JPanel {
     private final JComboBox<String> cmbMetode = new JComboBox<>(new String[]{"TUNAI", "QRIS", "TRANSFER"});
     private final JTextField txtUangDiterima = new JTextField(14);
     private final JTextField txtNoRef = new JTextField(14);
+    private final JCheckBox chkBuktiNonTunaiLunas = new JCheckBox("Bukti Bayar Diterima (LUNAS)");
     private final JTextField txtDiskonManual = new JTextField("0", 5);
     private final JTextField txtAlasanDiskon = new JTextField(14);
 
@@ -105,9 +106,9 @@ public class KasirPanel extends JPanel {
         g.insets = new Insets(3, 4, 3, 4);
         g.fill = GridBagConstraints.HORIZONTAL;
 
-        g.gridx = 0; g.gridy = 0; scanPanel.add(new JLabel("Scan Barcode:"), g);
+        g.gridx = 0; g.gridy = 0; scanPanel.add(new JLabel("Barcode / Cari Nama:"), g);
         g.gridx = 1; g.weightx = 0.4; scanPanel.add(txtBarcode, g);
-        JButton btnScan = Theme.createButton("Tambah Barcode", Theme.PRIMARY);
+        JButton btnScan = Theme.createButton("Cari / Tambah", Theme.PRIMARY);
         btnScan.addActionListener(e -> tambahDariBarcode());
         txtBarcode.addActionListener(e -> tambahDariBarcode());
         g.gridx = 2; g.weightx = 0; scanPanel.add(btnScan, g);
@@ -183,6 +184,9 @@ public class KasirPanel extends JPanel {
         addPayRow(payForm, pg, r++, "Metode Bayar:", cmbMetode);
         addPayRow(payForm, pg, r++, "Uang Tunai (Rp):", txtUangDiterima);
         addPayRow(payForm, pg, r++, "No. Ref (QRIS/TRF):", txtNoRef);
+        chkBuktiNonTunaiLunas.setOpaque(false);
+        chkBuktiNonTunaiLunas.setFont(Theme.FONT_SMALL);
+        addPayRow(payForm, pg, r++, "Konfirmasi Non-Tunai:", chkBuktiNonTunaiLunas);
         addPayRow(payForm, pg, r++, "Diskon Manual (%) [Pemilik]:", txtDiskonManual);
         addPayRow(payForm, pg, r++, "Alasan Diskon Manual:", txtAlasanDiskon);
 
@@ -231,6 +235,11 @@ public class KasirPanel extends JPanel {
         };
         tblRiwayatLokal = new JTable(riwayatLokalModel);
         Theme.styleTable(tblRiwayatLokal);
+        tblRiwayatLokal.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        int[] locW = {165, 130, 180, 85, 75, 88, 70, 85, 115};
+        for (int i = 0; i < locW.length; i++) {
+            tblRiwayatLokal.getColumnModel().getColumn(i).setPreferredWidth(locW[i]);
+        }
         tblRiwayatLokal.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int row, int col) {
@@ -287,6 +296,7 @@ public class KasirPanel extends JPanel {
         cmbMetode.setSelectedItem(metode);
         txtUangDiterima.setText(uangTunaiText == null ? "" : uangTunaiText);
         txtNoRef.setText(noRef == null ? "" : noRef);
+        chkBuktiNonTunaiLunas.setSelected(!"TUNAI".equals(metode) && noRef != null && !noRef.isBlank());
         rebuildCartTable();
         updatePaymentFieldStates();
         hitungKembalianPreview();
@@ -398,24 +408,47 @@ public class KasirPanel extends JPanel {
         boolean tunai = "TUNAI".equals(metode);
         txtUangDiterima.setEnabled(tunai);
         txtNoRef.setEnabled(!tunai);
-        if (!tunai) {
+        chkBuktiNonTunaiLunas.setEnabled(!tunai);
+        if (tunai) {
+            chkBuktiNonTunaiLunas.setSelected(false);
+        } else {
             txtUangDiterima.setText("");
             lblKembalian.setText("Rp0");
         }
     }
 
+    /**
+     * Skenario 15 (P3b): Cari berdasarkan kode barcode persis ATAU nama barang.
+     */
     private void tambahDariBarcode() {
-        String kode = txtBarcode.getText().trim();
-        if (kode.isEmpty()) return;
+        String query = txtBarcode.getText().trim();
+        if (query.isEmpty()) return;
         try {
-            Barang b = barangService.findByKode(kode);
-            if (b == null || !b.isAktif()) {
-                Theme.showError(this, "Barang dengan barcode '" + kode + "' tidak ditemukan atau sudah dinonaktifkan.");
+            // 1. Cek kecocokan barcode persis
+            Barang exact = barangService.findByKode(query);
+            if (exact != null && exact.isAktif()) {
+                tambahBarangKeKeranjang(exact, 1);
+                txtBarcode.setText("");
+                txtBarcode.requestFocus();
                 return;
             }
-            tambahBarangKeKeranjang(b, 1);
-            txtBarcode.setText("");
-            txtBarcode.requestFocus();
+            // 2. Fallback pencarian nama barang / sebagian kode
+            List<Barang> matches = barangService.searchActiveBarang(query);
+            if (matches.isEmpty()) {
+                Theme.showError(this, "Barang dengan kode/nama '" + query + "' tidak ditemukan atau sudah dinonaktifkan.");
+                return;
+            }
+            cmbCariBarang.removeAllItems();
+            for (Barang b : matches) {
+                cmbCariBarang.addItem(b);
+            }
+            if (matches.size() == 1) {
+                tambahBarangKeKeranjang(matches.get(0), 1);
+                txtBarcode.setText("");
+            } else {
+                cmbCariBarang.setSelectedIndex(0);
+                Theme.showInfo(this, "Ditemukan " + matches.size() + " barang cocok untuk '" + query + "'. Pilih dari daftar lalu klik '+ Masuk Keranjang'.");
+            }
         } catch (Exception ex) {
             Theme.showError(this, ex.getMessage());
         }
@@ -591,13 +624,15 @@ public class KasirPanel extends JPanel {
                     diskonManual,
                     txtAlasanDiskon.getText().trim(),
                     UUID.randomUUID().toString(),
-                    !kasirService.getLayananServer().isOnline()
+                    !kasirService.getLayananServer().isOnline(),
+                    chkBuktiNonTunaiLunas.isSelected()
             );
 
             keranjang.clear();
             rebuildCartTable();
             txtUangDiterima.setText("");
             txtNoRef.setText("");
+            chkBuktiNonTunaiLunas.setSelected(false);
             refreshData();
             if (onShiftChanged != null) onShiftChanged.run();
 

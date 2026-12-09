@@ -45,6 +45,8 @@ public class PengadaanPanel extends JPanel {
     private final JButton btnVerifSetuju = Theme.createButton("Verifikasi & Setujui (Stok Baik Masuk + Retur Rusak)", Theme.SUCCESS);
     private final JButton btnVerifTolak = Theme.createButton("Tolak Penerimaan", Theme.DANGER);
     private final JButton btnLunasiUtang = Theme.createButton("Tandai Utang LUNAS", Theme.INFO);
+    private final JTabbedPane tabs = new JTabbedPane();
+    private List<Barang> cachedLowStock = new ArrayList<>();
 
     public PengadaanPanel() {
         setLayout(new BorderLayout(0, 12));
@@ -54,8 +56,6 @@ public class PengadaanPanel extends JPanel {
         add(Theme.createPageHeader("P2. Pengadaan Barang Masuk & Utang Dagang",
                 "Monitoring stok minimum, penerbitan PO, pencatatan barang masuk (baik/rusak), verifikasi Pemilik, dan pelunasan utang pemasok."),
                 BorderLayout.NORTH);
-
-        JTabbedPane tabs = new JTabbedPane();
 
         // === TAB 1: STOK MENIPIS & BUAT PO ===
         JPanel tab1 = new JPanel(new BorderLayout(12, 12));
@@ -67,12 +67,28 @@ public class PengadaanPanel extends JPanel {
         };
         JTable tblLow = new JTable(lowStockModel);
         Theme.styleTable(tblLow);
+        tblLow.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting() && tblLow.getSelectedRow() >= 0 && tblLow.getSelectedRow() < cachedLowStock.size()) {
+                pilihBarangMenipisKeFormPo(cachedLowStock.get(tblLow.getSelectedRow()));
+            }
+        });
         JPanel lowCard = Theme.createCardPanel();
         lowCard.setLayout(new BorderLayout(0, 8));
-        JLabel lLow = new JLabel("Peringatan Barang di Bawah / Sama Dengan Stok Minimum (Restock Alert)");
+        JPanel lowHead = new JPanel(new BorderLayout());
+        lowHead.setOpaque(false);
+        JLabel lLow = new JLabel("Peringatan Barang di Bawah / Sama Dengan Stok Minimum (Klik baris untuk pilih ke PO)");
         lLow.setFont(Theme.FONT_SUBTITLE);
         lLow.setForeground(Theme.DANGER);
-        lowCard.add(lLow, BorderLayout.NORTH);
+        JButton btnPilihLow = Theme.createSecondaryButton("Pilih Baris ke Form PO");
+        btnPilihLow.addActionListener(e -> {
+            int r = tblLow.getSelectedRow();
+            if (r >= 0 && r < cachedLowStock.size()) {
+                pilihBarangMenipisKeFormPo(cachedLowStock.get(r));
+            }
+        });
+        lowHead.add(lLow, BorderLayout.WEST);
+        lowHead.add(btnPilihLow, BorderLayout.EAST);
+        lowCard.add(lowHead, BorderLayout.NORTH);
         lowCard.add(new JScrollPane(tblLow), BorderLayout.CENTER);
         lowCard.setPreferredSize(new Dimension(0, 200));
 
@@ -197,7 +213,8 @@ public class PengadaanPanel extends JPanel {
         try {
             // Stok menipis
             lowStockModel.setRowCount(0);
-            for (Barang b : barangService.getStokMenipis()) {
+            cachedLowStock = barangService.getStokMenipis();
+            for (Barang b : cachedLowStock) {
                 int saran = Math.max(b.getStokMinimum() * 2 - b.getStok(), 10);
                 lowStockModel.addRow(new Object[]{
                         b.getKodeBarang(), b.getNamaBarang(), b.getStok(), b.getStokMinimum(),
@@ -334,6 +351,14 @@ public class PengadaanPanel extends JPanel {
         JTextField txtFaktur = new JTextField("FAK-" + LocalDate.now().toString().replace("-", "") + "-" + po.getId());
         JComboBox<String> cmbMetode = new JComboBox<>(new String[]{"TUNAI", "UTANG_DAGANG"});
         JTextField txtJatuhTempo = new JTextField(LocalDate.now().plusDays(14).toString());
+        txtJatuhTempo.setEnabled(false); // Nonaktif saat TUNAI, aktif otomatis saat UTANG_DAGANG (Skenario 13)
+        cmbMetode.addActionListener(ev -> {
+            boolean utang = "UTANG_DAGANG".equals(String.valueOf(cmbMetode.getSelectedItem()));
+            txtJatuhTempo.setEnabled(utang);
+            if (utang && txtJatuhTempo.getText().isBlank()) {
+                txtJatuhTempo.setText(LocalDate.now().plusDays(14).toString());
+            }
+        });
         formTop.add(new JLabel("Nomor Faktur Pembelian*:"));
         formTop.add(txtFaktur);
         formTop.add(new JLabel("Metode Pembayaran ke Pemasok:"));
@@ -416,6 +441,24 @@ public class PengadaanPanel extends JPanel {
         } catch (Exception ex) {
             Theme.showError(this, ex.getMessage());
         }
+    }
+
+    public void selectTab(int index) {
+        if (index >= 0 && index < tabs.getTabCount()) {
+            tabs.setSelectedIndex(index);
+        }
+    }
+
+    private void pilihBarangMenipisKeFormPo(Barang target) {
+        for (int i = 0; i < cmbBarangPo.getItemCount(); i++) {
+            Barang item = cmbBarangPo.getItemAt(i);
+            if (item != null && item.getId() == target.getId()) {
+                cmbBarangPo.setSelectedIndex(i);
+                break;
+            }
+        }
+        int saran = Math.max(target.getStokMinimum() * 2 - target.getStok(), 10);
+        txtQtyPo.setText(String.valueOf(saran));
     }
 
     private void lunasiUtang() {

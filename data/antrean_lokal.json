@@ -1,9 +1,9 @@
 [
   {
-    "nomorTransaksi": "TRX-20261208-0008",
-    "kunciUnik": "9c64f5e1-b1cc-4bfe-9727-d789ef33e5b8",
-    "kasir": "Dina Marlina",
-    "waktu": "2026-12-08T13:32:30",
+    "nomorTransaksi": "TRX-20261209-0001",
+    "kunciUnik": "2c4fc5ec-cdcd-4b88-83be-c24c506e6243",
+    "kasir": "Rina",
+    "waktu": "2026-12-09T09:40:48",
     "subtotal": 119000,
     "diskon": 5950,
     "totalBayar": 113050,
@@ -11,5 +11,18 @@
     "statusKirim": "Terkirim",
     "strukDicetak": true,
     "items": [{"kode":"B001","nama":"Beras 5 kg","qty":1,"subtotal":68000}, {"kode":"B002","nama":"Minyak 1 L","qty":2,"subtotal":36000}, {"kode":"B003","nama":"Teh Botol","qty":3,"subtotal":15000}]
+  },
+  {
+    "nomorTransaksi": "TRX-20261209-0002",
+    "kunciUnik": "440812ab-ce96-4bce-95bb-3190102babf4",
+    "kasir": "Rina",
+    "waktu": "2026-12-09T09:40:49",
+    "subtotal": 10000,
+    "diskon": 0,
+    "totalBayar": 10000,
+    "metodeBayar": "QRIS",
+    "statusKirim": "Terkirim",
+    "strukDicetak": true,
+    "items": [{"kode":"B003","nama":"Teh Botol","qty":2,"subtotal":10000}]
   }
 ]

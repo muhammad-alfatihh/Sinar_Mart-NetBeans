@@ -401,9 +401,12 @@ INSERT INTO transaksi (
 ('TRX-20261205-0008', NULL, 1, 3, '2026-12-05 09:42:00', 119000, 5.00, 5950, 'Diskon otomatis 5% (> Rp100.000)', 113050, 'TUNAI', 120000, 6950, NULL, 'LUNAS', 'NORMAL'),
 ('TRX-20261201-0001', 'seed-idem-20261201-0001', 2, 4, '2026-12-01 15:10:00', 68000, 0.00, 0, NULL, 68000, 'TUNAI', 70000, 2000, NULL, 'LUNAS', 'NORMAL'),
 ('TRX-20261201-0002', 'seed-idem-20261201-0002', 2, 4, '2026-12-01 16:25:00', 36000, 0.00, 0, NULL, 36000, 'QRIS', 36000, 0, 'QRIS-20261201-8891', 'LUNAS', 'NORMAL'),
-('TRX-20261201-0003', 'seed-idem-20261201-0003', 2, 4, '2026-12-01 18:40:00', 29000, 0.00, 0, NULL, 29000, 'TRANSFER', 29000, 0, 'TRF-BCA-77120', 'LUNAS', 'NORMAL');
+('TRX-20261201-0003', 'seed-idem-20261201-0003', 2, 4, '2026-12-01 18:40:00', 29000, 0.00, 0, NULL, 29000, 'TRANSFER', 29000, 0, 'TRF-BCA-77120', 'LUNAS', 'NORMAL'),
+-- Transaksi dinamis untuk uji Skenario 24: H-1 (sah <= 2 hari) dan H-3 (ditolak > 2 hari)
+('TRX-RETUR-H1-0001', 'seed-idem-retur-h1', 1, 3, NOW() - INTERVAL 1 DAY, 15000, 0.00, 0, NULL, 15000, 'TUNAI', 20000, 5000, NULL, 'LUNAS', 'NORMAL'),
+('TRX-RETUR-H3-0001', 'seed-idem-retur-h3', 1, 3, NOW() - INTERVAL 3 DAY, 18000, 0.00, 0, NULL, 18000, 'TUNAI', 20000, 2000, NULL, 'LUNAS', 'NORMAL');
 
--- Detail Transaksi Bukti Kejadian 1, 2 & Transaksi 01/12/2026
+-- Detail Transaksi Bukti Kejadian 1, 2, Transaksi 01/12/2026 & Uji Retur H-1 / H-3
 INSERT INTO detail_transaksi (transaksi_id, barang_id, kode_barang_snapshot, nama_barang_snapshot, qty, harga_beli_snapshot, harga_jual_snapshot, subtotal) VALUES
 -- TRX-20261205-0007
 (1, 1, 'B001', 'Beras 5 kg',  1, 58000, 68000, 68000),
@@ -416,7 +419,10 @@ INSERT INTO detail_transaksi (transaksi_id, barang_id, kode_barang_snapshot, nam
 -- TRX-20261201-0001..0003
 (3, 1, 'B001', 'Beras 5 kg',  1, 58000, 68000, 68000),
 (4, 2, 'B002', 'Minyak 1 L',  2, 15000, 18000, 36000),
-(5, 11,'B011', 'Telur Ayam 1 kg', 1, 25000, 29000, 29000);
+(5, 11,'B011', 'Telur Ayam 1 kg', 1, 25000, 29000, 29000),
+-- TRX-RETUR-H1-0001 (H-1) & TRX-RETUR-H3-0001 (H-3)
+(6, 3, 'B003', 'Teh Botol',   3,  3500,  5000, 15000),
+(7, 2, 'B002', 'Minyak 1 L',  1, 15000, 18000, 18000);
 
 -- Bukti Kejadian 3 & Skenario 30/31:
 -- PO-1 untuk Pemasok 2 (CV Tirta Segar Nusantara - Air Mineral 24 botol: 22 baik, 2 penyok, MENUNGGU VERIFIKASI PEMILIK)

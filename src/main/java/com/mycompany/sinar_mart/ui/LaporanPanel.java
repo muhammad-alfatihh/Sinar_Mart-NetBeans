@@ -53,6 +53,7 @@ public class LaporanPanel extends JPanel {
 
     // Tab 4: Jejak Perubahan (Audit Log)
     private final DefaultTableModel auditModel;
+    private final JTabbedPane tabs = new JTabbedPane();
 
     public LaporanPanel() {
         setLayout(new BorderLayout(0, 12));
@@ -85,8 +86,6 @@ public class LaporanPanel extends JPanel {
 
         top.add(filterBar, BorderLayout.SOUTH);
         add(top, BorderLayout.NORTH);
-
-        JTabbedPane tabs = new JTabbedPane();
 
         // === TAB 1: PENJUALAN & BARANG TERLARIS ===
         JPanel tab1 = new JPanel(new BorderLayout(0, 10));
@@ -200,21 +199,29 @@ public class LaporanPanel extends JPanel {
             LocalDate dari = LocalDate.parse(txtDari.getText().trim());
             LocalDate sampai = LocalDate.parse(txtSampai.getText().trim());
 
-            // 1. Ringkasan Penjualan
+            // 1. Ringkasan Penjualan + Persentase Komposisi Metode Bayar (Skenario 27)
             Map<String, Object> sum = laporanDAO.getRingkasanPenjualan(dari, sampai);
+            double omzet = (Double) sum.get("total_omzet");
+            double tunai = (Double) sum.get("total_tunai");
+            double qris = (Double) sum.get("total_qris");
+            double transfer = (Double) sum.get("total_transfer");
+            double pTunai = omzet > 0 ? (tunai / omzet) * 100.0 : 0.0;
+            double pQris = omzet > 0 ? (qris / omzet) * 100.0 : 0.0;
+            double pTransfer = omzet > 0 ? (transfer / omzet) * 100.0 : 0.0;
+
             kpiSalesPanel.removeAll();
             kpiSalesPanel.add(Theme.createKpiCard("Total Omzet",
-                    KasirService.formatRupiah((Double) sum.get("total_omzet")),
-                    sum.get("jumlah_transaksi") + " transaksi valid", Theme.PRIMARY));
+                    KasirService.formatRupiah(omzet),
+                    sum.get("jumlah_transaksi") + " transaksi valid (100%)", Theme.PRIMARY));
             kpiSalesPanel.add(Theme.createKpiCard("Pembayaran Tunai",
-                    KasirService.formatRupiah((Double) sum.get("total_tunai")),
-                    "Kas laci tunai", Theme.SUCCESS));
+                    KasirService.formatRupiah(tunai),
+                    String.format("Komposisi: %.1f%% dari omzet", pTunai), Theme.SUCCESS));
             kpiSalesPanel.add(Theme.createKpiCard("Pembayaran QRIS",
-                    KasirService.formatRupiah((Double) sum.get("total_qris")),
-                    "Non-tunai QRIS", Theme.INFO));
+                    KasirService.formatRupiah(qris),
+                    String.format("Komposisi: %.1f%% dari omzet", pQris), Theme.INFO));
             kpiSalesPanel.add(Theme.createKpiCard("Transfer Bank",
-                    KasirService.formatRupiah((Double) sum.get("total_transfer")),
-                    "Non-tunai Transfer", Theme.WARNING));
+                    KasirService.formatRupiah(transfer),
+                    String.format("Komposisi: %.1f%% dari omzet", pTransfer), Theme.WARNING));
             kpiSalesPanel.revalidate();
             kpiSalesPanel.repaint();
 
@@ -279,6 +286,12 @@ public class LaporanPanel extends JPanel {
             }
         } catch (Exception ex) {
             Theme.showError(this, "Gagal memuat laporan: " + ex.getMessage());
+        }
+    }
+
+    public void selectTab(int index) {
+        if (index >= 0 && index < tabs.getTabCount()) {
+            tabs.setSelectedIndex(index);
         }
     }
 

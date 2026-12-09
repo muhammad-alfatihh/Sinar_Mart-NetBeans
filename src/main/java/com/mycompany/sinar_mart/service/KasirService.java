@@ -150,9 +150,6 @@ public class KasirService {
         return subtotal > BATAS_DISKON_OTOMATIS ? PERSEN_DISKON_OTOMATIS : 0.0;
     }
 
-    /**
-     * Memproses transaksi melalui objek Transaksi, Pembayaran (Tunai/NonTunai), AntreanKirim, dan LayananServer.
-     */
     public Transaksi prosesTransaksi(
             List<DetailTransaksi> keranjang,
             String metodeBayar,
@@ -162,6 +159,25 @@ public class KasirService {
             String alasanDiskonManual,
             String idempotencyKey,
             boolean simulasiOffline
+    ) throws SQLException {
+        return prosesTransaksi(keranjang, metodeBayar, uangDiterima, nomorReferensi,
+                diskonManualPersen, alasanDiskonManual, idempotencyKey, simulasiOffline, true);
+    }
+
+    /**
+     * Memproses transaksi melalui objek Transaksi, Pembayaran (Tunai/NonTunai), AntreanKirim, dan LayananServer.
+     * Parameter buktiNonTunaiLunas menegakkan P4c & Skenario 21 (konfirmasi bukti bayar QRIS/Transfer sebelum status Lunas).
+     */
+    public Transaksi prosesTransaksi(
+            List<DetailTransaksi> keranjang,
+            String metodeBayar,
+            double uangDiterima,
+            String nomorReferensi,
+            Double diskonManualPersen,
+            String alasanDiskonManual,
+            String idempotencyKey,
+            boolean simulasiOffline,
+            boolean buktiNonTunaiLunas
     ) throws SQLException {
         SessionManager.requireAccess(SessionManager.MODUL_KASIR);
         Pengguna user = SessionManager.getCurrentUser();
@@ -209,7 +225,7 @@ public class KasirService {
         if ("TUNAI".equals(metodeBayar)) {
             pembayaran = new Tunai(uangDiterima);
         } else if ("QRIS".equals(metodeBayar) || "TRANSFER".equals(metodeBayar)) {
-            pembayaran = new NonTunai(metodeBayar, nomorReferensi, true);
+            pembayaran = new NonTunai(metodeBayar, nomorReferensi, buktiNonTunaiLunas);
         } else {
             throw new IllegalArgumentException("Metode pembayaran tidak valid: " + metodeBayar);
         }

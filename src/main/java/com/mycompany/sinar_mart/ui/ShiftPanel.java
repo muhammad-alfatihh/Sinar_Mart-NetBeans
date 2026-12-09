@@ -115,7 +115,11 @@ public class ShiftPanel extends JPanel {
         };
         tblShift = new JTable(shiftModel);
         Theme.styleTable(tblShift);
-        tblShift.getColumnModel().getColumn(0).setMaxWidth(40);
+        tblShift.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        int[] shiftColW = {36, 75, 68, 120, 120, 92, 92, 75, 75, 95, 92, 82, 140};
+        for (int i = 0; i < shiftColW.length; i++) {
+            tblShift.getColumnModel().getColumn(i).setPreferredWidth(shiftColW[i]);
+        }
         tblShift.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting() && tblShift.getSelectedRow() >= 0) {
                 loadCatatanForShift(cachedShifts.get(tblShift.getSelectedRow()).getId());

@@ -372,12 +372,18 @@ public class CaptureLkpdScreenshots {
                 new EmptyBorder(18, 22, 18, 22)
         ));
 
-        JLabel lTitle = new JLabel((isError ? "✖  " : "ℹ  ") + title);
+        JLabel lTitle = new JLabel("[!]  " + title);
         lTitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
         lTitle.setForeground(isError ? Theme.DANGER : Theme.PRIMARY);
 
-        JLabel lMsg = new JLabel("<html><div style='width:460px;font-family:Segoe UI;font-size:13px;color:#0f172a;'>"
-                + message.replace("\n", "<br>") + "</div></html>");
+        JTextArea lMsg = new JTextArea(message);
+        lMsg.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        lMsg.setForeground(Theme.TEXT_DARK);
+        lMsg.setBackground(Color.WHITE);
+        lMsg.setEditable(false);
+        lMsg.setLineWrap(true);
+        lMsg.setWrapStyleWord(true);
+        lMsg.setBorder(new EmptyBorder(6, 2, 6, 2));
 
         JPanel btnWrap = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         btnWrap.setOpaque(false);
@@ -388,7 +394,7 @@ public class CaptureLkpdScreenshots {
         box.add(lMsg, BorderLayout.CENTER);
         box.add(btnWrap, BorderLayout.SOUTH);
 
-        int dw = 560, dh = 185;
+        int dw = 640, dh = 200;
         BufferedImage dlgImg = renderComponent(box, dw, dh);
         int x = (base.getWidth() - dw) / 2;
         int y = (base.getHeight() - dh) / 2;

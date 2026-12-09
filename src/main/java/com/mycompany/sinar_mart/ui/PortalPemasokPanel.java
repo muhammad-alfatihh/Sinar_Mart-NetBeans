@@ -27,6 +27,7 @@ public class PortalPemasokPanel extends JPanel {
     private final DefaultTableModel poModel;
     private final DefaultTableModel pbModel;
     private final DefaultTableModel returModel;
+    private final JTabbedPane tabs = new JTabbedPane();
 
     public PortalPemasokPanel() {
         setLayout(new BorderLayout(0, 12));
@@ -60,8 +61,6 @@ public class PortalPemasokPanel extends JPanel {
         infoBar.add(cekPanel, BorderLayout.EAST);
         top.add(infoBar, BorderLayout.SOUTH);
         add(top, BorderLayout.NORTH);
-
-        JTabbedPane tabs = new JTabbedPane();
 
         // Tab 1: Pesanan Restok (PO)
         poModel = new DefaultTableModel(new String[]{"ID PO", "Nomor PO", "Tanggal PO", "Rincian Barang Dipesan", "Total Estimasi", "Status PO"}, 0) {
@@ -153,6 +152,12 @@ public class PortalPemasokPanel extends JPanel {
             }
         } catch (Exception ex) {
             Theme.showError(this, "Gagal memuat data portal pemasok: " + ex.getMessage());
+        }
+    }
+
+    public void selectTab(int index) {
+        if (index >= 0 && index < tabs.getTabCount()) {
+            tabs.setSelectedIndex(index);
         }
     }
 
